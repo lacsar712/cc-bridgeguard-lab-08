@@ -29,4 +29,8 @@ MINT_KINDS = ("official", "shadow", "voided")
 REDEEM_STATES = ("draft", "posted", "void")
 CHALLENGE_STATES = ("pending", "active", "cleared", "disputed")
 RELEASE_STATES = ("pending", "released", "cancelled")
+RELEASE_DRAFT_STATES = ("draft", "promoted", "voided")
 RELAYER_STATES = ("online", "degraded", "offline")
+
+# 并发争用占位键 — 中继释放互斥（败方不得升正式，争用键单列）
+RELAY_RELEASE_MUTEX = "中继释放互斥"

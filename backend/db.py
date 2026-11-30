@@ -128,10 +128,25 @@ CREATE TABLE IF NOT EXISTS release_orders(
   release_code TEXT UNIQUE NOT NULL,
   intent_id INTEGER NOT NULL REFERENCES lock_intents(id),
   redeem_book_id INTEGER NOT NULL REFERENCES redeem_books(id),
+  relayer_id INTEGER REFERENCES relayers(id),
   status TEXT NOT NULL,
   released_at REAL,
   released_by TEXT NOT NULL DEFAULT '',
   tx_ref TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS release_drafts(
+  id INTEGER PRIMARY KEY,
+  draft_code TEXT UNIQUE NOT NULL,
+  intent_id INTEGER NOT NULL REFERENCES lock_intents(id),
+  redeem_book_id INTEGER NOT NULL REFERENCES redeem_books(id),
+  relayer_id INTEGER NOT NULL REFERENCES relayers(id),
+  status TEXT NOT NULL,
+  tx_ref TEXT NOT NULL DEFAULT '',
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at REAL NOT NULL,
+  promoted_release_id INTEGER,
+  promoted_at REAL,
   note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS audit_logs(
@@ -412,9 +427,18 @@ def seed(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """现网库轻迁移：释册补 relay 列（账号表不动）。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(release_orders)")}
+    if cols and "relayer_id" not in cols:
+        conn.execute("ALTER TABLE release_orders ADD COLUMN relayer_id INTEGER REFERENCES relayers(id)")
+    conn.commit()
+
+
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         seed(conn)
 
 

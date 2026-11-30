@@ -16,5 +16,14 @@
     "status": "degraded",
     "last_heartbeat": 1732807200.0,
     "note": ""
+  },
+  {
+    "relayer_code": "RELAY-07",
+    "bridge_id": 1,
+    "endpoint": "wss://relay-07.local",
+    "pubkey": "0xrelay07",
+    "status": "offline",
+    "last_heartbeat": 1732800000.0,
+    "note": "夜班离线，释推禁行"
   }
 ]

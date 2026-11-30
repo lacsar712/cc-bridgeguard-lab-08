@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends
 
 from auth import current_user
 from db import PRODUCT_META, connect
-from models import H3_CANDIDATES, SKELETON
+from locks import _holder
+from models import H3_CANDIDATES, RELAY_RELEASE_MUTEX, SKELETON
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -39,4 +40,10 @@ def dashboard(user=Depends(current_user)):
             "posted_redeems": c("SELECT COUNT(*) FROM redeem_books WHERE status='posted'"),
             "origin_released": c("SELECT COUNT(*) FROM release_orders WHERE status='released'"),
             "relayers_online": c("SELECT COUNT(*) FROM relayers WHERE status='online'"),
+            "relayers_offline": c("SELECT COUNT(*) FROM relayers WHERE status='offline'"),
+            "release_drafts_pending": c("SELECT COUNT(*) FROM release_drafts WHERE status='draft'"),
+            "relay_release_rejects": c(
+                "SELECT COUNT(*) FROM audit_logs WHERE action='release.reject_offline'"
+            ),
+            "relay_release_mutex_holder": _holder(conn, RELAY_RELEASE_MUTEX),
         }

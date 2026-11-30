@@ -1,4 +1,4 @@
-"""中继节点心跳与路由。"""
+"""中继节点心跳与路由 — 在线态与释节拍分账，离线禁推进。"""
 from __future__ import annotations
 
 import time
@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from auth import current_user, require_roles
-from db import connect, row_to_dict, rows_to_list
+from db import audit, connect, record_change, row_to_dict, rows_to_list
 
 router = APIRouter(prefix="/api/xchain/relayers", tags=["relayers"])
 
@@ -33,9 +33,14 @@ def heartbeat(body: HeartbeatBody, user=Depends(require_roles("operator", "admin
         row = conn.execute("SELECT * FROM relayers WHERE id=?", (body.relayer_id,)).fetchone()
         if not row:
             raise HTTPException(404, "中继不存在")
+        old = row["status"]
         conn.execute(
             "UPDATE relayers SET status=?, last_heartbeat=? WHERE id=?",
             (body.status, time.time(), body.relayer_id),
         )
+        if old != body.status:
+            # 在线态时间线：交班可附，判定不摇摆
+            record_change(conn, "relayers", body.relayer_id, "status", old, body.status, user["username"])
+        audit(conn, user["username"], "relayer.heartbeat", row["relayer_code"], f"在线态={body.status}")
         conn.commit()
         return row_to_dict(conn.execute("SELECT * FROM relayers WHERE id=?", (body.relayer_id,)).fetchone())

@@ -447,3 +447,11 @@ a { color: var(--teal); }
   }
   .main { padding: 1rem 1.05rem 2rem; }
 }
+
+/* bridgeguard-08 · 中继离线禁止推进原链释放 */
+.sub-head { margin: 1.1rem 0 0.45rem; font-size: 0.95rem; color: var(--ink-soft); }
+.badge.relay-online { background: rgba(21, 128, 61, 0.12); color: var(--ok); }
+.badge.relay-degraded { background: rgba(180, 83, 9, 0.12); color: var(--warn); }
+.badge.relay-offline { background: rgba(185, 28, 28, 0.12); color: var(--bad); }
+.badge.gate-open { background: rgba(21, 128, 61, 0.12); color: var(--ok); }
+.badge.gate-shut { background: rgba(185, 28, 28, 0.12); color: var(--bad); }

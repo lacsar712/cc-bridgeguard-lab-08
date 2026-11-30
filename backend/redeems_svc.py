@@ -24,8 +24,18 @@ class RedeemBody(BaseModel):
 
 @router.get("")
 def list_books(user=Depends(current_user)):
+    """赎回册台账 — 附释推口径列（影子草案/正式释放分账）。"""
     with connect() as conn:
-        return rows_to_list(conn.execute("SELECT * FROM redeem_books ORDER BY id DESC").fetchall())
+        return rows_to_list(
+            conn.execute(
+                "SELECT rb.*, "
+                "(SELECT COUNT(*) FROM release_drafts d WHERE d.redeem_book_id=rb.id AND d.status='draft') "
+                "pending_release_drafts, "
+                "(SELECT o.status FROM release_orders o WHERE o.redeem_book_id=rb.id AND o.status='released' "
+                "LIMIT 1) release_state "
+                "FROM redeem_books rb ORDER BY rb.id DESC"
+            ).fetchall()
+        )
 
 
 @router.post("/post")

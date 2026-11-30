@@ -38,11 +38,30 @@ def start_run(body: ReconcileBody, user=Depends(require_roles("admin"))):
             "WHERE i.bridge_id=? AND m.voucher_kind='official'",
             (body.bridge_id,),
         ).fetchone()["c"]
-        mismatch = abs(intents - mints)
+        # 中继在线态×释节拍同事务对账联查
+        seam = conn.execute(
+            "SELECT COUNT(DISTINCT d.intent_id) c FROM release_drafts d "
+            "JOIN release_orders o ON o.intent_id=d.intent_id AND o.status='released' "
+            "JOIN lock_intents i ON i.id=d.intent_id "
+            "WHERE d.status='draft' AND i.bridge_id=?",
+            (body.bridge_id,),
+        ).fetchone()["c"]
+        stalled = conn.execute(
+            "SELECT COUNT(*) c FROM release_drafts d "
+            "JOIN relayers r ON r.id=d.relayer_id "
+            "JOIN lock_intents i ON i.id=d.intent_id "
+            "WHERE d.status='draft' AND r.status='online' AND i.bridge_id=?",
+            (body.bridge_id,),
+        ).fetchone()["c"]
+        mismatch = abs(intents - mints) + seam + stalled
+        note = f"拼缝={seam}｜节拍滞留={stalled}｜{body.note}".rstrip("｜")
         cur = conn.execute(
             "INSERT INTO reconcile_runs(run_code,bridge_id,status,mismatch_count,started_at,finished_at,note)"
             " VALUES(?,?,?,?,?,?,?)",
-            (body.run_code, body.bridge_id, "done", mismatch, time.time(), time.time(), body.note),
+            (body.run_code, body.bridge_id, "done", mismatch, time.time(), time.time(), note),
         )
         conn.commit()
-        return row_to_dict(conn.execute("SELECT * FROM reconcile_runs WHERE id=?", (cur.lastrowid,)).fetchone())
+        row = row_to_dict(conn.execute("SELECT * FROM reconcile_runs WHERE id=?", (cur.lastrowid,)).fetchone())
+        row["relay_release_seam"] = seam
+        row["relay_cadence_stalled"] = stalled
+        return row
